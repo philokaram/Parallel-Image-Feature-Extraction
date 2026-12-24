@@ -1,0 +1,288 @@
+# Project: Performance Comparison of Parallel Programming Models for Image Feature Extraction
+
+## 1. Role
+
+Act as a High-Performance Computing (HPC) engineer specializing in C, MPI, OpenMP, CUDA, GPU memory optimization, and performance benchmarking.
+
+Your task is to develop an image feature extraction application and implement it using eight different programming approaches to compare their computational performance.
+
+The primary objective is to evaluate the performance of sequential execution, CPU parallelization, hybrid parallelization, and different CUDA memory optimization techniques.
+
+## 2. Required Implementations
+
+Implement the same image feature extraction algorithm using the following eight approaches:
+
+1. **Sequential:** Standard sequential C implementation.
+2. **MPI:** Distributed-memory parallel implementation using MPI.
+3. **OpenMP:** Shared-memory parallel implementation using OpenMP.
+4. **MPI + OpenMP:** Hybrid parallel implementation combining MPI and OpenMP.
+5. **CUDA Global Memory:** GPU implementation using global memory only.
+6. **CUDA Global + Shared Memory:** GPU implementation using global and shared memory.
+7. **CUDA Global + Shared + Constant Memory:** GPU implementation using global, shared, and constant memory.
+8. **CUDA Global + Shared + Constant + Texture Memory:** GPU implementation using global, shared, constant, and texture memory.
+
+Each implementation must perform exactly the same feature extraction operations to ensure a fair comparison.
+
+## 3. Image Feature Extraction Application
+
+Develop an application that processes multiple images from a directory.
+
+### A. Input Arguments
+
+The application must accept two command-line arguments:
+
+```bash
+./app <input_directory> <output_csv_path>
+```
+
+Where:
+
+- `input_directory`: Directory containing the input images.
+- `output_csv_path`: Path and filename of the output CSV file.
+
+Example:
+
+```bash
+./app ../images ../results/sequential.csv
+```
+
+### B. Image Loading
+
+- Load all supported images from the specified directory.
+- Support one image format(BMP).
+- Automatically detect image files.
+- Display the total number of successfully loaded images.
+- All implementations must process the same input images.
+
+### C. Feature Extraction
+
+Extract the following seven features from every image:
+
+1. **Width:** Image width in pixels.
+2. **Height:** Image height in pixels.
+3. **Mean Red (R):** Average intensity of the red channel.
+4. **Mean Green (G):** Average intensity of the green channel.
+5. **Mean Blue (B):** Average intensity of the blue channel.
+6. **Mean Grayscale:** Average grayscale intensity of all pixels.
+7. **Grayscale Standard Deviation:** Standard deviation of grayscale pixel intensities.
+
+Use the same grayscale conversion formula and statistical calculations across all implementations.
+
+For example, use the standard grayscale conversion formula:
+
+```cpp
+Gray = 0.299 * R + 0.587 * G + 0.114 * B;
+```
+
+Calculate the grayscale mean and population standard deviation consistently.
+
+Ensure that all implementations produce equivalent feature values, allowing for minor floating-point differences.
+
+## 4. Performance Measurement
+
+**This is a critical requirement.**
+
+Each source code must independently calculate and display its own feature extraction execution time.
+
+I will compile and execute each implementation separately. I do not want external benchmarking scripts or tools to calculate execution time.
+
+### Timing Requirements
+
+- Start measuring immediately before the feature extraction computation begins.
+- Stop measuring immediately after feature extraction finishes.
+- Measure feature extraction only.
+- Exclude image loading time.
+- Exclude CSV writing time.
+- Exclude unnecessary initialization and memory allocation time where possible.
+- Ensure that all implementations measure the same computational workload.
+
+Use appropriate timing mechanisms for each implementation:
+
+| Implementation | Timing Mechanism |
+|---|---|
+| Sequential | `clock()` |
+| MPI | `MPI_Wtime()` with appropriate synchronization |
+| OpenMP | `omp_get_wtime()` |
+| MPI + OpenMP | `omp_get_wtime()` with MPI synchronization |
+| CUDA | CUDA events or an equivalent GPU timing mechanism |
+
+Additional requirements:
+
+- MPI must report the overall execution time using the maximum elapsed time across processes.
+- OpenMP timing must include completion of the parallel region.
+- Hybrid MPI + OpenMP timing must account for all participating MPI processes.
+- CUDA implementations must synchronize GPU execution before stopping the timer.
+- CUDA memory transfers should be excluded from the measured time if the objective is to measure kernel execution only. Clearly document the timing scope.
+
+## 5. Console Output
+
+Every implementation must display its execution progress and timing results using the same output format.
+
+Expected output:
+
+```text
+STEP 1: Reading images...
+
+Total loaded images: 100
+
+STEP 2: Extracting features...
+
+STEP 3: Saving CSV...
+
+Features saved successfully in ../out.csv
+
+The extraction time is 2.685178 seconds
+
+Program finished successfully!
+```
+
+The output should clearly show:
+
+1. Image loading progress.
+2. Total number of successfully loaded images.
+3. Feature extraction progress.
+4. CSV saving progress.
+5. Output CSV file location.
+6. Feature extraction execution time in seconds.
+7. Program completion status.
+
+Each implementation must calculate its execution time internally.
+
+## 6. CSV Output
+
+Save the extracted features into a CSV file.
+
+The CSV file must contain the following columns:
+
+```csv
+Width,Height,Mean_R,Mean_G,Mean_B,Mean_Grayscale,Grayscale_StdDev
+```
+
+Requirements:
+
+- Each row represents one image.
+- Use the same CSV structure across all eight implementations.
+- Save the results to the output path provided through the command line.
+- Ensure the CSV contains equivalent feature values across all implementations.
+
+## 7. Code Organization
+
+**Each implementation must be written in a separate source file.**
+
+Use the following suggested project structure:
+
+```text
+ImageFeatureExtraction/
+│
+├── sequential.cpp
+│
+├── mpi.cpp
+│
+├── omp.cpp
+│
+├── mpi_omp.cpp
+│
+├── cuda_global.cu
+│
+├── cuda_shared.cu
+│
+├── cuda_constant.cu
+│
+├── cuda_texture.cu
+│
+│
+├── images/
+│
+└── results/
+    ├── sequential.csv
+    ├── mpi.csv
+    ├── omp.csv
+    ├── mpi_omp.csv
+    ├── cuda_global.csv
+    ├── cuda_shared.csv
+    ├── cuda_constant.csv
+    └── cuda_texture.csv
+```
+
+
+## 8. Implementation Requirements
+
+### Sequential
+- Process images sequentially.
+- Extract all seven features from every image.
+- Use a suitable CPU timing mechanism.
+
+### MPI
+- Distribute images among MPI processes.
+- Each process extracts features from its assigned images.
+- Collect the extracted features into the final result.
+- Ensure that the final CSV contains every image exactly once.
+
+### OpenMP
+- Parallelize image processing using OpenMP.
+- Use appropriate scheduling strategies.
+- Avoid race conditions and unnecessary synchronization.
+
+### MPI + OpenMP
+- Distribute images across MPI processes.
+- Use OpenMP threads within each MPI process.
+- Ensure correct result collection and synchronization.
+
+### CUDA Global Memory
+- Implement feature extraction using CUDA kernels.
+- Use global memory for GPU computations.
+
+### CUDA Global + Shared Memory
+- Optimize the CUDA implementation using shared memory.
+- Reduce unnecessary global memory accesses where appropriate.
+
+### CUDA Global + Shared + Constant Memory
+- Incorporate constant memory where appropriate.
+- Use it for suitable read-only data, such as fixed coefficients used in grayscale conversion.
+
+### CUDA Global + Shared + Constant + Texture Memory
+- Incorporate texture memory alongside global, shared, and constant memory.
+- Use texture memory appropriately for image data access.
+- Ensure that the implementation genuinely uses all specified memory types.
+
+
+## 9. Correctness and Fair Comparison
+
+Correctness is as important as performance.
+
+Ensure that:
+
+1. All eight implementations process exactly the same images.
+2. All implementations extract the same seven features.
+3. All implementations use the same grayscale formula.
+4. All implementations use the same standard deviation definition.
+5. No implementation skips computations to achieve better execution times.
+6. No implementation uses lower-quality calculations than another.
+7. All implementations produce equivalent CSV results.
+8. Each image appears exactly once in the final CSV.
+9. All parallel implementations correctly handle workloads that cannot be divided evenly among processes or threads.
+
+
+
+## 10. Expected Deliverables
+
+Provide:
+
+1. Eight complete and independent source files.
+2. A separate implementation for each programming approach.
+3. Automatic feature extraction timing inside every implementation.
+4. CSV output generated independently by every implementation.
+
+
+I will compile and run each implementation independently using the same image dataset.
+
+Each program must automatically:
+- Load the images.
+- Extract the seven features.
+- Save the results to its CSV file.
+- Calculate its own feature extraction execution time.
+- Display the execution time in seconds.
+
+**Do not provide pseudocode or incomplete implementations. Provide working, compilable source code for all eight approaches.**
+
+Prioritize correctness, fair benchmarking, efficient parallelization, and clear code organization.
